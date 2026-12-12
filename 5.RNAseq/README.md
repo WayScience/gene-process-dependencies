@@ -1,13 +1,19 @@
-## Overview
+# Bridging Gene Process Dependencies to RNA-seq (`5.RNAseq`)
 
-This folder contains scripts and data for training and optimizing ElasticNet models to predict the latent representations of multi-gene processes, found earlier, from the DepMap RNAseq data. The workflow involves:
+Most clinical tumor samples are profiled with bulk RNA-seq rather than genome-wide CRISPR knockout screens. This module builds a predictive bridge between the two modalities: using DepMap cell lines that have *both* CRISPR dependency screens and RNA-seq expression profiles, it trains regularized linear models (ElasticNet) to predict each BioBombe latent dimension directly from gene expression.
 
-Loading the preexisting latent dimension dataframes
+## Pipeline steps
 
-Using DepMap RNAseq data as input features
+Run notebooks from inside `5.RNAseq/`:
 
-Training and optimizing ElasticNet models to predict each latent dimension individually
+| Step | Notebook | Purpose |
+| :--- | :------- | :------ |
+| 1 | `1.data_downloader.ipynb` | Download DepMap bulk RNA-seq expression data (`OmicsExpressionProteinCodingGenesTPMLogp1.csv`) and convert to Parquet |
+| 2 | `2.filter_data.ipynb` | Align RNA-seq samples to the CRISPR train/validation/test cell line splits from `1.data-exploration`, filter to high-variance genes, and z-score expression features |
+| 3 | `3.models.ipynb` | Score the saved BioBombe ensemble on the matched CRISPR splits, then train and Optuna-tune an ElasticNet model (`utils/optimizing_utils.py`) to predict each latent dimension individually from RNA-seq |
+| 4 | `4.drug_correlation.ipynb` | Evaluate held-out test-set R² across latent dimensions and link well-predicted RNA-seq latent scores to correlated PRISM drug sensitivities (`results/drug_correlations.parquet`) |
 
-Visualizing predicted vs. actual latent values for the samples in the test set for each dimension
+## Utilities
 
-Enhancing visualization by adding drug scores as point sizes and cancer types as color for the top drug correlated with each latent dimension
+- **`utils/optimizing_utils.py`**: Optuna hyperparameter search (`alpha`, `l1_ratio`) and fitting pipeline (`StandardScaler` + `ElasticNet`) for per-dimension regression targets.
+- **`utils/analyze_utils.py`**: Helpers for pairing RNA-seq-predicted latent dimensions with top PRISM drug correlations and generating predicted-vs.-actual diagnostic plots colored by cancer type and drug response.

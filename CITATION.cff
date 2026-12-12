@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "Gene Dependency Representations"
+title: "Gene Process Dependencies"
 type: software
-url: "https://github.com/gwaybio/gene_dependency_representations"
-repository-code: "https://github.com/gwaybio/gene_dependency_representations"
+url: "https://github.com/WayScience/gene-process-dependencies"
+repository-code: "https://github.com/WayScience/gene-process-dependencies"
 license: BSD-3-Clause
 authors:
   - given-names: Mark

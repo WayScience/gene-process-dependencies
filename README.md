@@ -73,8 +73,9 @@ This repository is a numbered pipeline, meant to be run in order.
 | [4.drug-dependency](4.drug-dependency/) | Correlate with drug response | Correlate latent dimensions with PRISM drug screen viability data, then visualize the strongest per-sample hits with spider and pinwheel plots |
 | [5.RNAseq](5.RNAseq/) | Bridge to RNA-seq | Train models that predict each latent dimension from RNA-seq expression, using DepMap cell lines that have both |
 | [6.collab-data](6.collab-data/) | Apply to external data | Apply the RNA-seq bridge to real collaborator samples with no CRISPR screen, and compare predicted vulnerabilities to observed cell killing |
-| [7.shiny-app](7.shiny-app/) | Prepare visualization data | Build the PCA projections used by the project's Shiny app |
-| [8.apply-biobombe-new-data](8.apply-biobombe-new-data/) | Apply BioBombe to new data | Align a new gene-dependency dataset to the trained ensemble's genes, sanity-check its distribution against DepMap, apply every saved model, annotate the resulting latent scores with CORUM/Reactome pathways and drug correlations, and test for differences by sample group |
+| [7.shiny-app](7.shiny-app/) | Prepare visualization data | Build interactive PCA projections of single-gene and latent process dependencies for the project's Shiny app |
+| [8.apply-biobombe-new-data](8.apply-biobombe-new-data/) | Apply BioBombe to new data | Harmonize and scale an external CRISPR dependency dataset to the training distribution, score every saved model, annotate latent scores with pathways and drugs, and test for group differences |
+| [9.network-projection](9.network-projection/) | Network-projection interpretation | Interpret latent dimensions via degree-preserving bipartite network projection onto Reactome and CORUM as a gene-set-size-unbiased complement to GSEA |
 
 ## Environment setup
 
@@ -106,3 +107,7 @@ Plain `conda env create` also works for either, if you'd rather skip mamba, just
 conda activate gene_dependency_representations   # for everything except the R figure scripts
 conda activate gene_dependency_figures            # for the .r scripts specifically
 ```
+
+### Running scripts and notebooks
+
+Scripts and notebooks resolve shared helpers via relative paths (for example, `../utils/` and `../2.prototype-VAE-models/utils/`). Run each script or notebook with its numbered module folder as the working directory (e.g., `cd 3.run-biobombe && python 2.interpret_biobombe_with_gsea.py`).
