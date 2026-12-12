@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "Gene Dependency Representations"
+title: "Gene Process Dependencies"
 type: software
-url: "https://github.com/gwaybio/gene_dependency_representations"
-repository-code: "https://github.com/gwaybio/gene_dependency_representations"
+url: "https://github.com/WayScience/gene-process-dependencies"
+repository-code: "https://github.com/WayScience/gene-process-dependencies"
 license: BSD-3-Clause
 authors:
   - given-names: Mark
@@ -14,6 +14,7 @@ authors:
     family-names: Cohen
   - given-names: Gregory
     family-names: Way
+    orcid: "https://orcid.org/0000-0002-0503-9348"
   - given-names: Rose
     family-names: Doss
 preferred-citation:
@@ -28,8 +29,13 @@ preferred-citation:
       family-names: Green
     - given-names: "Gregory P."
       family-names: Way
+      orcid: "https://orcid.org/0000-0002-0503-9348"
   year: 2026
   month: 10
+  date-published: "2026-10-14"
   journal: "BMC Genomics"
+  issn: "1471-2164"
+  publisher:
+    name: "BioMed Central"
   doi: "10.1186/s12864-026-13457-5"
   url: "https://doi.org/10.1186/s12864-026-13457-5"

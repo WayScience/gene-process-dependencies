@@ -4,7 +4,7 @@ We define a **gene process dependency** as a group of genes in the same biologic
 
 ![Overview of the BioBombe framework: six machine learning algorithms applied across many latent dimensionalities to DepMap gene dependency data, evaluated for reconstruction, gene set coverage, and stability, then interpreted via GSEA against Reactome pathways and CORUM complexes, and correlated with PRISM drug screen data to nominate drug candidates](figure1_overview.jpg)
 
-> Curd, J.B., Balagopal, N.K., Green, A.L. Way, G.P. "Characterizing the landscape of gene process dependencies in cancer." *BMC Genomics* (2026). [https://doi.org/10.1186/s12864-026-13457-5](https://doi.org/10.1186/s12864-026-13457-5).
+> Curd, J.B., Balagopal, N.K., Green, A.L., Way, G.P. "Characterizing the landscape of gene process dependencies in cancer." *BMC Genomics* (2026). [https://doi.org/10.1186/s12864-026-13457-5](https://doi.org/10.1186/s12864-026-13457-5).
 
 The figure above shows how this project finds them: many dimensionality-reduction models compress DepMap's CRISPR gene-dependency data into a shared "latent" representation, and each resulting dimension gets matched back to a real Reactome pathway or CORUM protein complex (panel C), and separately correlated with drug sensitivity data to nominate drug candidates.
 
@@ -73,8 +73,9 @@ This repository is a numbered pipeline, meant to be run in order.
 | [4.drug-dependency](4.drug-dependency/) | Correlate with drug response | Correlate latent dimensions with PRISM drug screen viability data, then visualize the strongest per-sample hits with spider and pinwheel plots |
 | [5.RNAseq](5.RNAseq/) | Bridge to RNA-seq | Train models that predict each latent dimension from RNA-seq expression, using DepMap cell lines that have both |
 | [6.collab-data](6.collab-data/) | Apply to external data | Apply the RNA-seq bridge to real collaborator samples with no CRISPR screen, and compare predicted vulnerabilities to observed cell killing |
-| [7.shiny-app](7.shiny-app/) | Prepare visualization data | Build the PCA projections used by the project's Shiny app |
-| [8.apply-biobombe-new-data](8.apply-biobombe-new-data/) | Apply BioBombe to new data | Align a new gene-dependency dataset to the trained ensemble's genes, sanity-check its distribution against DepMap, apply every saved model, annotate the resulting latent scores with CORUM/Reactome pathways and drug correlations, and test for differences by sample group |
+| [7.shiny-app](7.shiny-app/) | Prepare visualization data | Build interactive PCA projections of single-gene and latent process dependencies for the project's Shiny app |
+| [8.apply-biobombe-new-data](8.apply-biobombe-new-data/) | Apply BioBombe to new data | Harmonize and scale an external CRISPR dependency dataset to the training distribution, score every saved model, annotate latent scores with pathways and drugs, and test for group differences |
+| [9.network-projection](9.network-projection/) | Network-projection interpretation | Interpret latent dimensions via degree-preserving bipartite network projection onto Reactome and CORUM as a gene-set-size-unbiased complement to GSEA |
 
 ## Environment setup
 
@@ -106,3 +107,14 @@ Plain `conda env create` also works for either, if you'd rather skip mamba, just
 conda activate gene_dependency_representations   # for everything except the R figure scripts
 conda activate gene_dependency_figures            # for the .r scripts specifically
 ```
+
+### Running scripts and notebooks
+
+Scripts and notebooks resolve shared helpers via relative paths (for example, `../utils/` and `../2.prototype-VAE-models/utils/`).
+Run each script or notebook with its numbered module folder as the working directory (e.g., `cd 3.run-biobombe && python 2.interpret_biobombe_with_gsea.py`).
+
+## Citation
+
+If you use this code, data pipeline, or pretrained BioBombe ensemble in your research, please cite our *BMC Genomics* publication (machine-readable metadata in [CITATION.cff](CITATION.cff)):
+
+> Curd, J.B., Balagopal, N.K., Green, A.L., Way, G.P. "Characterizing the landscape of gene process dependencies in cancer." *BMC Genomics* (2026). [https://doi.org/10.1186/s12864-026-13457-5](https://doi.org/10.1186/s12864-026-13457-5).
