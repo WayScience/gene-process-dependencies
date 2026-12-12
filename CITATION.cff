@@ -14,6 +14,7 @@ authors:
     family-names: Cohen
   - given-names: Gregory
     family-names: Way
+    orcid: "https://orcid.org/0000-0002-0503-9348"
   - given-names: Rose
     family-names: Doss
 preferred-citation:
@@ -28,8 +29,13 @@ preferred-citation:
       family-names: Green
     - given-names: "Gregory P."
       family-names: Way
+      orcid: "https://orcid.org/0000-0002-0503-9348"
   year: 2026
   month: 10
+  date-published: "2026-10-14"
   journal: "BMC Genomics"
+  issn: "1471-2164"
+  publisher:
+    name: "BioMed Central"
   doi: "10.1186/s12864-026-13457-5"
   url: "https://doi.org/10.1186/s12864-026-13457-5"

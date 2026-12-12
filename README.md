@@ -4,7 +4,7 @@ We define a **gene process dependency** as a group of genes in the same biologic
 
 ![Overview of the BioBombe framework: six machine learning algorithms applied across many latent dimensionalities to DepMap gene dependency data, evaluated for reconstruction, gene set coverage, and stability, then interpreted via GSEA against Reactome pathways and CORUM complexes, and correlated with PRISM drug screen data to nominate drug candidates](figure1_overview.jpg)
 
-> Curd, J.B., Balagopal, N.K., Green, A.L. Way, G.P. "Characterizing the landscape of gene process dependencies in cancer." *BMC Genomics* (2026). [https://doi.org/10.1186/s12864-026-13457-5](https://doi.org/10.1186/s12864-026-13457-5).
+> Curd, J.B., Balagopal, N.K., Green, A.L., Way, G.P. "Characterizing the landscape of gene process dependencies in cancer." *BMC Genomics* (2026). [https://doi.org/10.1186/s12864-026-13457-5](https://doi.org/10.1186/s12864-026-13457-5).
 
 The figure above shows how this project finds them: many dimensionality-reduction models compress DepMap's CRISPR gene-dependency data into a shared "latent" representation, and each resulting dimension gets matched back to a real Reactome pathway or CORUM protein complex (panel C), and separately correlated with drug sensitivity data to nominate drug candidates.
 
@@ -110,4 +110,11 @@ conda activate gene_dependency_figures            # for the .r scripts specifica
 
 ### Running scripts and notebooks
 
-Scripts and notebooks resolve shared helpers via relative paths (for example, `../utils/` and `../2.prototype-VAE-models/utils/`). Run each script or notebook with its numbered module folder as the working directory (e.g., `cd 3.run-biobombe && python 2.interpret_biobombe_with_gsea.py`).
+Scripts and notebooks resolve shared helpers via relative paths (for example, `../utils/` and `../2.prototype-VAE-models/utils/`).
+Run each script or notebook with its numbered module folder as the working directory (e.g., `cd 3.run-biobombe && python 2.interpret_biobombe_with_gsea.py`).
+
+## Citation
+
+If you use this code, data pipeline, or pretrained BioBombe ensemble in your research, please cite our *BMC Genomics* publication (machine-readable metadata in [CITATION.cff](CITATION.cff)):
+
+> Curd, J.B., Balagopal, N.K., Green, A.L., Way, G.P. "Characterizing the landscape of gene process dependencies in cancer." *BMC Genomics* (2026). [https://doi.org/10.1186/s12864-026-13457-5](https://doi.org/10.1186/s12864-026-13457-5).
