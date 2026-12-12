@@ -85,11 +85,26 @@ def extract_weights(
         pd.DataFrame: A DataFrame containing model weights with genes as rows and components as columns.
     """
     if model_name in ["pca", "ica", "nmf"]:
+        # Must be weight_data's column order, not dependency_df's: dependency_df
+        # (from utils/data_loader.py::load_model_data) derives its gene order via
+        # list(set(...).intersection(set(...))) - Python's set iteration order is
+        # randomized per process (PYTHONHASHSEED), so dependency_df's gene order
+        # is different, arbitrarily, every time any script re-derives it, and it
+        # was NEVER the order model.components_ was actually trained on in the
+        # first place (confirmed directly: dependency_df's order is an unsorted
+        # jumble; the real training data's order, preserved in weight_data here,
+        # is alphabetical). Using dependency_df silently mislabeled every gene's
+        # weight value for every PCA/ICA/NMF model in this project - a different
+        # wrong mislabeling each time a script was run - until this fix. VAE
+        # models were never affected: betavae/betatcvae/vanillavae's own weights()
+        # functions already derive gene names from this same weight_data, not
+        # from dependency_df.
+        gene_symbols = [c.split(" ")[0] for c in weight_data.columns]
         weights_df = pd.DataFrame(
             model.components_,
-            columns=dependency_df.drop(columns=["ModelID"]).columns.tolist()
+            columns=gene_symbols
         ).transpose()
-        
+
         # Reset index to include gene names as a column
         weights_df = weights_df.reset_index()
         weights_df.rename(columns={"index": "genes"}, inplace=True)

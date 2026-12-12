@@ -8,7 +8,6 @@
 suppressPackageStartupMessages(library(dplyr))
 suppressPackageStartupMessages(library(ggplot2))
 suppressPackageStartupMessages(library(cowplot))
-suppressPackageStartupMessages(library(reticulate))
 
 
 
@@ -19,6 +18,11 @@ data_dir <- file.path("../3.run-biobombe/gsea_results")
 results_file <- file.path(data_dir, "combined_z_matrix_gsea_results.parquet")
 gsea_results_df <- arrow::read_parquet(
     results_file,
+)
+
+reactome_results_file <- file.path(data_dir, "combined_z_matrix_gsea_results_reactome.parquet")
+reactome_results_df <- arrow::read_parquet(
+    reactome_results_file,
 )
 
 
@@ -39,8 +43,8 @@ max_es_df <- gsea_results_df %>%
 
 # Prepare the data
 # Filter for some specific pathway the single highest ES score for each model at each dimension
-path_es_df <- gsea_results_df %>%
-  filter(`reactome_pathway` == "Cardiac Conduction R-HSA-5576891") %>%
+path_es_df <- reactome_results_df %>%
+  filter(`reactome_pathway` == "Cardiac Conduction") %>%
   group_by(model, full_model_z) %>%
   summarize(max_es = max(abs(`gsea_es_score`), na.rm = TRUE)) %>%
   ungroup()
