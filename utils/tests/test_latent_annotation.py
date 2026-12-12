@@ -15,8 +15,11 @@ from latent_annotation import (
     assign_unique_latent_dims,
     benjamini_hochberg,
     compute_and_plot_latent_scores,
+    filter_overloaded_slots,
     filter_significant_candidates,
     flag_shared_latent_slots,
+    summarize_latent_slot_piles,
+    weighted_set_cover,
 )
 
 
@@ -219,6 +222,80 @@ def test_compute_and_plot_latent_scores_extra_cols():
         "S1", latent_df, comp_df, "reactome_pathway", "nes_score", "Pathway", make_plot=False,
     )
     assert "n_candidates" not in without_extra.columns
+
+
+def test_filter_overloaded_slots_removes_whole_slot_not_just_excess():
+    # Slot (z=1, m, 10, 0) has 3 candidates (>= max_pileup=3) - ALL 3 must be
+    # dropped, including "C" which would otherwise look like a clean, trustworthy
+    # lone winner if only the excess over the threshold were trimmed. Slot
+    # (z=2, ...) has only 1 candidate and must survive untouched.
+    df = pd.DataFrame([
+        {"pathway": "A", "z": 1, "model": "m", "full_model_z": 10, "init": 0},
+        {"pathway": "B", "z": 1, "model": "m", "full_model_z": 10, "init": 0},
+        {"pathway": "C", "z": 1, "model": "m", "full_model_z": 10, "init": 0},
+        {"pathway": "D", "z": 2, "model": "m", "full_model_z": 10, "init": 0},
+    ])
+    filtered, excluded = filter_overloaded_slots(df, max_pileup=3)
+    assert set(filtered["pathway"]) == {"D"}, f"got {filtered['pathway'].tolist()}"
+    assert len(excluded) == 1 and excluded["pileup_size"].iloc[0] == 3
+
+
+def test_weighted_set_cover_eliminates_near_duplicate():
+    # B is a 100%-overlap duplicate of A with a weaker score - after A is
+    # picked, B contributes zero new genes and must not appear in picks.
+    candidates = pd.DataFrame([
+        {"pathway": "A", "score": 10.0},
+        {"pathway": "B", "score": 5.0},
+        {"pathway": "C", "score": 8.0},
+    ])
+    gene_sets = {"A": {"g1", "g2"}, "B": {"g1", "g2"}, "C": {"g3", "g4"}}
+    picks, universe_size = weighted_set_cover(candidates, gene_sets, "score", "pathway", coverage_target=1.0)
+    names = [p["pathway"] for p in picks]
+    assert names == ["A", "C"], f"got {names}"
+    assert universe_size == 4
+
+
+def test_weighted_set_cover_stops_at_min_new_genes_and_coverage_target():
+    candidates = pd.DataFrame([
+        {"pathway": "Big", "score": 5.0},
+        {"pathway": "Small", "score": 100.0},
+    ])
+    # "Small" scores far higher but only ever contributes 1 gene; with
+    # min_new_genes=2 it must never be picked even though weight*1 could
+    # otherwise beat "Big" early on.
+    gene_sets = {"Big": {f"g{i}" for i in range(10)}, "Small": {"g0"}}
+    picks, _ = weighted_set_cover(candidates, gene_sets, "score", "pathway", min_new_genes=2)
+    assert [p["pathway"] for p in picks] == ["Big"], f"got {[p['pathway'] for p in picks]}"
+
+    # coverage_target stops iteration once reached, even with picks left.
+    candidates2 = pd.DataFrame([{"pathway": "X", "score": 1.0}, {"pathway": "Y", "score": 1.0}])
+    gene_sets2 = {"X": {"g1", "g2", "g3"}, "Y": {"g4"}}
+    picks2, _ = weighted_set_cover(candidates2, gene_sets2, "score", "pathway", coverage_target=0.5)
+    assert [p["pathway"] for p in picks2] == ["X"], f"got {[p['pathway'] for p in picks2]}"
+
+
+def test_weighted_set_cover_skips_candidate_missing_from_gene_sets():
+    candidates = pd.DataFrame([{"pathway": "Known", "score": 1.0}, {"pathway": "Unmapped", "score": 99.0}])
+    gene_sets = {"Known": {"g1"}}
+    picks, universe_size = weighted_set_cover(candidates, gene_sets, "score", "pathway")
+    assert [p["pathway"] for p in picks] == ["Known"]
+    assert universe_size == 1
+
+
+def test_summarize_latent_slot_piles_groups_by_slot():
+    sig_df = pd.DataFrame([
+        {"pathway": "A", "score": 10.0, "z": 1, "model": "m", "full_model_z": 10, "init": 0},
+        {"pathway": "B", "score": 5.0, "z": 1, "model": "m", "full_model_z": 10, "init": 0},
+        {"pathway": "C", "score": 7.0, "z": 2, "model": "m", "full_model_z": 10, "init": 0},
+    ])
+    gene_sets = {"A": {"g1"}, "B": {"g2"}, "C": {"g3"}}
+    result = summarize_latent_slot_piles(sig_df, gene_sets, "score", "pathway")
+    assert len(result) == 2, "one row per distinct slot"
+    slot1 = result[(result["z"] == 1)].iloc[0]
+    assert slot1["pile_size"] == 2
+    assert {p["pathway"] for p in slot1["pile_summary"]} == {"A", "B"}
+    slot2 = result[(result["z"] == 2)].iloc[0]
+    assert slot2["pile_size"] == 1
 
 
 def run_all():
