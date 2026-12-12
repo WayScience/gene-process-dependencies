@@ -1,12 +1,6 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# ## GSEA Analysis Pipeline for Dimensionality Reduction Models
-
+# GSEA Analysis Pipeline for Dimensionality Reduction Models
+#
 # This script performs Gene Set Enrichment Analysis (GSEA) on weight matrices  extracted from various dimensionality reduction models (PCA, ICA, NMF, VanillaVAE,  BetaVAE, and BetaTCVAE). It iterates over different latent dimensions and model types, extracts the weight matrices, and computes GSEA scores. Runs once per library in GSEA_LIBRARIES below (currently CORUM and Reactome), each to its own output file, for downstream analysis.
-
-# In[1]:
-
 
 import os
 
@@ -37,9 +31,6 @@ from data_loader import load_train_test_data, load_model_data
 from model_utils import extract_weights
 
 
-# In[2]:
-
-
 # Load data
 data_directory = pathlib.Path("../0.data-download/data").resolve()
 train_test_data_directory = pathlib.Path("../1.data-exploration/data").resolve()
@@ -55,9 +46,6 @@ dependency_df, gene_dict_df= load_model_data(dependency_file, gene_dict_file)
 gene_dict_df = pd.DataFrame(gene_dict_df)
 
 
-# In[3]:
-
-
 #Load weight data for VAEs
 weight_df = load_train_test_data(
     train_test_data_directory, train_or_test="train"
@@ -68,10 +56,6 @@ gene_list_passed_qc = gene_dict_df.loc[
 ].tolist()
 
 weight_data = weight_df.filter(gene_list_passed_qc, axis=1)
-weight_data.head()
-
-
-# In[4]:
 
 
 def perform_gsea(weights_df: pd.DataFrame, model_name: str, num_components: int, init: int, modelseed:int, lib: str = "CORUM") -> pd.DataFrame:
@@ -94,7 +78,7 @@ def perform_gsea(weights_df: pd.DataFrame, model_name: str, num_components: int,
     gsea_results = []
     result_columns = [
         "z", "full_model_z", "init", "modelseed", "model",
-        "reactome_pathway", "gsea_es_score", "nes_score", "p_value", "shuffled",
+        "reactome_pathway", "gsea_es_score", "nes_score", "p_value", "fdr", "shuffled",
     ]
     for col in weights_df.columns[1:]:  # Skip 'genes' column
         gene_signature = weights_df[['genes', col]]
@@ -127,6 +111,7 @@ def perform_gsea(weights_df: pd.DataFrame, model_name: str, num_components: int,
                         "gsea_es_score": pathway_result['es'],
                         "nes_score": pathway_result['nes'],
                         "p_value": pathway_result['pval'],
+                        "fdr": pathway_result['fdr'],
                         "shuffled": False
                     }
                     gsea_results.append(result_row)
@@ -222,11 +207,3 @@ for library_key, library_config in GSEA_LIBRARIES.items():
     # crash partway through the next one can't lose what's already done here.
     combined_results_df.to_parquet(final_output_file, index=False)
     print(f"{library_key}: saved combined GSEA results to {final_output_file}")
-
-
-# In[5]:
-
-
-# Quick inline peek at the strongest hits - reflects whichever library ran
-# last in GSEA_LIBRARIES above, not a combined view of all libraries.
-combined_results_df.sort_values(by='gsea_es_score', key=abs, ascending = False).head(50)

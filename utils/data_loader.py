@@ -164,7 +164,15 @@ def load_model_data(dependency_file, gene_dict_file):
 
     # Recode column names to entrez ids
     entrez_genes = [x[1].strip(")").strip() for x in dependency_df.iloc[:, 1:].columns.str.split("(")]
-    entrez_intersection = list(set(gene_dict_df.entrez_id).intersection(set(entrez_genes)))
+    # sorted(), not list(): plain set iteration order is randomized per
+    # process (PYTHONHASHSEED), so dependency_df's resulting gene order
+    # was silently different, arbitrarily, every time this function ran -
+    # see utils/model_utils.py::extract_weights's docstring/comment for
+    # the real bug this caused (PCA/ICA/NMF gene-weight mislabeling).
+    # This alone doesn't make dependency_df's order match training order
+    # (it never did and still won't), but makes it deterministic, so nothing
+    # else built on this function can develop that same class of bug.
+    entrez_intersection = sorted(set(gene_dict_df.entrez_id).intersection(set(entrez_genes)))
 
     gene_dict_df = gene_dict_df.set_index("entrez_id").reindex(entrez_intersection)
 

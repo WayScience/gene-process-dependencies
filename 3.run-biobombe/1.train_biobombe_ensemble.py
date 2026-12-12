@@ -1,17 +1,11 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# ## Dimensionality Reduction and Variational Autoencoder Optimization Pipeline
-# 
-# This notebook performs dimensionality reduction and optimizes Variational Autoencoder (VAE) models
+# Dimensionality Reduction and Variational Autoencoder Optimization Pipeline
+#
+# This script performs dimensionality reduction and optimizes Variational Autoencoder (VAE) models
 # using Optuna. It supports multiple techniques including PCA, ICA, NMF, VanillaVAE, BetaVAE, and BetaTCVAE.
 # The pipeline processes gene expression data, fits the models for a range of latent dimensions and initializations,
 # and saves the trained models for future analysis.
 
-# In[1]:
-
-
-import pathlib 
+import pathlib
 import optuna
 import pandas as pd
 import torch
@@ -39,9 +33,6 @@ sys.path.insert(0, str(script_directory))
 from data_loader import load_train_test_data, load_model_data
 
 
-# In[2]:
-
-
 # Load command line arguments
 args = get_optimize_args()
 tc_args = get_optimize_args_tc()
@@ -60,19 +51,11 @@ dependency_file = pathlib.Path(f"{data_directory}/CRISPRGeneEffect.csv").resolve
 gene_dict_file = pathlib.Path(f"{data_directory}/CRISPR_gene_dictionary.parquet").resolve()
 dependency_df, gene_dict_df= load_model_data(dependency_file, gene_dict_file)
 gene_dict_df = pd.DataFrame(gene_dict_df)
-train_data.head()
-
-
-# In[3]:
-
 
 # Convert dataframes to tensors
 train_tensor = torch.tensor(train_df, dtype=torch.float32)
 test_tensor = torch.tensor(test_df, dtype=torch.float32)
 val_tensor = torch.tensor(val_df, dtype=torch.float32)
-
-
-# In[4]:
 
 
 # Directory where models will be saved
@@ -96,7 +79,17 @@ for num_components in latent_dims:
             elif model_name == "ica":
                 model = FastICA(n_components=num_components)
             elif model_name == "nmf":
-                model = NMF(n_components=num_components, init='nndsvd', max_iter=2000, random_state=0)
+                # solver="mu" (+ init="nndsvda", which is designed to pair with
+                # it) works around a scikit-learn 1.6.0 bug: the default
+                # solver="cd" raises "ndarray is not C-contiguous" from its
+                # Cython _update_cdnmf_fast step on this data, regardless of
+                # the input array's own contiguity - an upstream library bug,
+                # not anything about this project's data. The original
+                # init="nndsvd" is incompatible with solver="mu" (sklearn
+                # warns it can't update nndsvd's exact zeros, degrading
+                # results) - nndsvda avoids that by filling zeros with the
+                # data's average instead of leaving them exactly zero.
+                model = NMF(n_components=num_components, init='nndsvda', max_iter=2000, random_state=0, solver='mu')
             
             # Fit the model to the data
             model.fit(train_data)
