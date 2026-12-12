@@ -1,10 +1,14 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# ## Investigate per-sample hits and test for differences by mutation status
+# ## Investigate per-sample hits and test for differences by mutation status (GSEA baseline)
+#
+# Note: Operates on the standard GSEA-based pathway annotations produced by
+# `5.annotate_latent_scores_by_gsea.py`. For the improved Network Projection
+# interpretation of new data, see `9.network-projection/`.
 #
 # Four exploratory passes over the full (every-pathway, every-drug)
-# per-sample tables `5.annotate_latent_scores.py` persists
+# per-sample tables `5.annotate_latent_scores_by_gsea.py` persists
 # (`NF1_data_all_pathways.parquet` / `NF1_data_all_drugs.parquet`):
 #
 # 1. Each sample's own top 10 CORUM pathways and top 10 drugs.
@@ -58,7 +62,7 @@ visualize_dir.mkdir(parents=True, exist_ok=True)
 metadata_df = pd.read_parquet("data/largaespada/NF1_metadata.parquet")
 all_pathways_df = pd.read_parquet(data_results_dir / "NF1_data_all_pathways.parquet")
 
-# Loaded conditionally, not unconditionally: 5.annotate_latent_scores.py
+# Loaded conditionally, not unconditionally: 5.annotate_latent_scores_by_gsea.py
 # always writes NF1_data_all_drugs.parquet now, but it can be empty (no
 # drug-correlation input available) - drug-only sections below are
 # skipped in that case rather than erroring, so pathway investigation
@@ -286,7 +290,7 @@ print(f"Saved p-value calibration QQ plots to {qq_pdf_path}")
 #   and `shared_slot_with` (whether this pathway/drug's latent slot is
 #   also claimed by an unrelated pathway/drug in a different category,
 #   which are assigned independently) - both carried through from
-#   `5.annotate_latent_scores.py`. Worth checking before leaning on any
+#   `5.annotate_latent_scores_by_gsea.py`. Worth checking before leaning on any
 #   single top hit above.
 # - Permutation/rank tests (SAM, Wilcoxon) were considered and rejected:
 #   with n=1 vs n=1 or n=1 vs n=2, there are only 2-3 possible label

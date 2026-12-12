@@ -1,9 +1,14 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# ## Annotate the new data's latent scores with pathways and drugs
+# ## Annotate the new data's latent scores with pathways and drugs (GSEA baseline)
 #
-# Links each new sample's BioBombe latent scores to the same GSEA pathway
+# Note: This step retains the published study's standard rank-based GSEA
+# factor-interpretation approach (`3.run-biobombe/gsea_results/`) as a
+# baseline. For the improved, gene-set-size-unbiased Network Projection
+# interpretation of new data, see `9.network-projection/`.
+#
+# Links each new sample's BioBombe latent scores to the GSEA pathway
 # results and drug correlations used everywhere else in this project, via
 # `utils/latent_annotation.py`'s `compute_and_plot_latent_scores` /
 # `assign_unique_latent_dims` / `filter_significant_candidates` /
