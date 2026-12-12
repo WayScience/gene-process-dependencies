@@ -161,19 +161,22 @@ def vanilla_weights(model, subset_train_df, path=None):
         weight_df_dir = pathlib.Path("./results/vanilla_weight_matrix_encoder.parquet")
         weight_df.to_parquet(weight_df_dir, index=False)
 
-    # Transpose, add gene names back in, transpose again, reset the index, renumber the columns 
+    # Transpose, add gene names back in, transpose again, reset the index.
+    # gene_weight_T_df's columns are already 0..latent_dim-1 - do NOT
+    # blanket-renumber after reset_index(), which used to shift every real
+    # dimension's label by +1 (confirmed off-by-one bug, see
+    # 9.network-projection/README.md's RFC-complex investigation section).
     weight_df_T_df = weight_df.T
     gene_weight_df = pd.DataFrame(data=weight_df_T_df.values, columns=subset_train_df.columns)
     gene_weight_T_df = gene_weight_df.T
 
     gw_reindex_df = gene_weight_T_df.reset_index()
-    gw_renumber_df = gw_reindex_df.rename(columns={x: y for x, y in zip(gw_reindex_df.columns, range(0, len(gw_reindex_df.columns)))})
 
     # Remove numbers from gene name column
-
-    split_data_df = gw_renumber_df[0].str.split(" ", expand=True)
+    split_data_df = gw_reindex_df["index"].str.split(" ", expand=True)
     gene_name_df = split_data_df.iloc[:, :1]
-    trimmed_gene_weight_df = gw_renumber_df.iloc[:, 1:]
+    gene_name_df.columns = ["genes"]
+    trimmed_gene_weight_df = gw_reindex_df.drop(columns=["index"])
 
     final_gene_weights_df = gene_name_df.join(trimmed_gene_weight_df)
 
