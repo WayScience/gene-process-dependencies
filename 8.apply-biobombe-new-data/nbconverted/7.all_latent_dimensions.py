@@ -68,7 +68,7 @@ print(f"Saved top-50-per-sample across all dimensions: {top_all_dims_per_sample.
 
 # ## Part 1b: differential test across every dimension
 #
-# Identical machinery to 6.investigate_hits.py's pathway/drug differential
+# Identical machinery to 6.investigate_hits_by_gsea.py's pathway/drug differential
 # test (same moderated t-test, same shared-prior fit from the same
 # replicate groups) - just run directly on latent_score instead of
 # pathway_score/pearson_correlation, over all 19,962 dimensions instead of

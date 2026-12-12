@@ -74,8 +74,8 @@ This repository is a numbered pipeline, meant to be run in order.
 | [5.RNAseq](5.RNAseq/) | Bridge to RNA-seq | Train models that predict each latent dimension from RNA-seq expression, using DepMap cell lines that have both |
 | [6.collab-data](6.collab-data/) | Apply to external data | Apply the RNA-seq bridge to real collaborator samples with no CRISPR screen, and compare predicted vulnerabilities to observed cell killing |
 | [7.shiny-app](7.shiny-app/) | Prepare visualization data | Build interactive PCA projections of single-gene and latent process dependencies for the project's Shiny app |
-| [8.apply-biobombe-new-data](8.apply-biobombe-new-data/) | Apply BioBombe to new data | Harmonize and scale an external CRISPR dependency dataset to the training distribution, score every saved model, annotate latent scores with pathways and drugs, and test for group differences |
-| [9.network-projection](9.network-projection/) | Network-projection interpretation | Interpret latent dimensions via degree-preserving bipartite network projection onto Reactome and CORUM as a gene-set-size-unbiased complement to GSEA |
+| [8.apply-biobombe-new-data](8.apply-biobombe-new-data/) | Apply BioBombe to new data | Harmonize and scale an external CRISPR dependency dataset to the training distribution, score every saved model, and retain the baseline GSEA factor annotation |
+| [9.network-projection](9.network-projection/) | Network-projection interpretation | Introduce our improved, size-unbiased degree-preserving network projection onto Reactome and CORUM, and apply it to interpret new datasets scored in Module 8 |
 
 ## Environment setup
 
