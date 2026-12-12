@@ -23,6 +23,7 @@ import json
 import pathlib
 import sys
 
+import blitzgsea as blitz
 import numpy as np
 import pandas as pd
 
@@ -30,11 +31,27 @@ sys.path.insert(0, "../utils/")
 from latent_annotation import (
     assign_unique_latent_dims,
     compute_and_plot_latent_scores,
+    filter_overloaded_slots,
     filter_significant_candidates,
     flag_shared_latent_slots,
+    summarize_latent_slot_piles,
 )
 
 EXTRA_ASSIGNMENT_COLS = ["n_candidates", "assignment_score", "shared_slot_with"]
+# Pathways/complexes only - pile_size/universe_size/pile_summary come from
+# weighted_set_cover over a slot's gene sets, which drugs (no gene set of
+# their own, just a single latent-dim correlation) have no equivalent of.
+EXTRA_PATHWAY_COLS = EXTRA_ASSIGNMENT_COLS + ["pile_size", "universe_size", "pile_summary"]
+# Any slot with this many or more simultaneously-significant pathways/complexes
+# ensemble-wide is excluded from assignment entirely, not just down-weighted -
+# see filter_overloaded_slots's docstring for why this threshold (not an
+# algorithm-specific heuristic) is the validated fix: VAE posterior collapse
+# (active-units metric, all 405 saved VAE models) and an NMF magnitude-artifact
+# heuristic (all 27 saved NMF models) were both tested directly against this
+# ensemble and showed ~zero correlation with pile-up (or with anything else
+# checked - ever-significant vs never, isolated vs crowded hits), so neither
+# is used here.
+MAX_SLOT_PILEUP = 30
 
 
 # In[ ]:
@@ -83,22 +100,38 @@ print(f"Sample metadata columns to exclude from latent melting: {metadata_cols}"
 # regardless of which library was actually run, not a labeling mistake here.
 #
 # Candidates are filtered to Benjamini-Hochberg significant (q<0.05, not a
-# bare nominal p<0.05) before `assign_unique_latent_dims` ranks and
-# assigns them - see `utils/latent_annotation.py` for why a nominal
-# cutoff over this many tests isn't enough, and why that function now
-# ranks by a robustness-adjusted score rather than each pathway/drug's
-# single best hit.
+# bare nominal p<0.05), then any slot (one trained latent dimension) with
+# MAX_SLOT_PILEUP or more simultaneously-significant pathways/complexes is
+# excluded from assignment entirely via filter_overloaded_slots - some
+# specific trained dimensions turn out to be so non-specific that hundreds
+# of unrelated large pathways pass significance on them at once (confirmed
+# empirically against this ensemble; named root-cause heuristics - VAE
+# posterior collapse, an NMF magnitude-artifact pattern - were tested
+# directly and rejected for showing no correlation with it).
+# assign_unique_latent_dims then ranks and assigns what's left by a
+# robustness-adjusted score rather than each pathway/drug's single best
+# hit, and summarize_latent_slot_piles (weighted set cover over each
+# winning slot's full remaining pile) attaches a redundancy-reduced
+# pile_summary of what else was significant there, instead of silently
+# discarding it - see utils/latent_annotation.py for all of the above.
 
 # In[ ]:
 
 
 gsea_sources = {
-    "CORUM": pathlib.Path("../3.run-biobombe/gsea_results/combined_z_matrix_gsea_results.parquet"),
-    "Reactome": pathlib.Path("../3.run-biobombe/gsea_results/combined_z_matrix_gsea_results_reactome.parquet"),
+    "CORUM": {
+        "path": pathlib.Path("../3.run-biobombe/gsea_results/combined_z_matrix_gsea_results.parquet"),
+        "enrichr_name": "CORUM",
+    },
+    "Reactome": {
+        "path": pathlib.Path("../3.run-biobombe/gsea_results/combined_z_matrix_gsea_results_reactome.parquet"),
+        "enrichr_name": "Reactome_Pathways_2024",
+    },
 }
 
 pathway_max_by_library = {}
-for library, gsea_path in gsea_sources.items():
+for library, source in gsea_sources.items():
+    gsea_path = source["path"]
     if not gsea_path.exists():
         print(f"{library}: {gsea_path} not found, skipping.")
         continue
@@ -110,12 +143,31 @@ for library, gsea_path in gsea_sources.items():
     significant_gsea_df = filter_significant_candidates(gsea_df, extra_mask=~gsea_df["shuffled"])
     print(f"{library}: {significant_gsea_df.shape[0]} / {gsea_df.shape[0]} significant hits (BH q<0.05)")
 
+    filtered_gsea_df, excluded_slots = filter_overloaded_slots(significant_gsea_df, max_pileup=MAX_SLOT_PILEUP)
+    print(
+        f"{library}: excluded {len(excluded_slots)} overloaded slots "
+        f"({significant_gsea_df.shape[0] - filtered_gsea_df.shape[0]} candidate rows removed, "
+        f"{filtered_gsea_df.shape[0]} remain)"
+    )
+
+    # Summarized over filtered_gsea_df (post pileup-filter), not significant_gsea_df -
+    # a slot judged too generic to trust for assignment shouldn't get a
+    # redundancy-reduced "summary" either; it's excluded entirely, same as
+    # for assign_unique_latent_dims below.
+    gene_sets = {term: set(genes) for term, genes in blitz.enrichr.get_library(source["enrichr_name"]).items()}
+    pile_summaries = summarize_latent_slot_piles(
+        filtered_gsea_df, gene_sets, score_col="nes_score", target_col="reactome_pathway"
+    )
+
     # nes_score (normalized enrichment score), not gsea_es_score: NES adjusts
     # for gene-set-size effects, and it's what the previously-run ensemble-wide
     # annotation (4.drug-dependency/results/all_corum_results.parquet /
     # all_reactome_results.parquet) actually used.
-    pathway_max_by_library[library] = assign_unique_latent_dims(
-        significant_gsea_df, score_col="nes_score", target_col="reactome_pathway"
+    assigned = assign_unique_latent_dims(
+        filtered_gsea_df, score_col="nes_score", target_col="reactome_pathway"
+    )
+    pathway_max_by_library[library] = assigned.merge(
+        pile_summaries, on=["z", "model", "full_model_z", "init"], how="left"
     )
 
 
@@ -184,7 +236,7 @@ for library in pathway_max_by_library:
     for model_id in combined_latent_df["ModelID"].unique():
         df = compute_and_plot_latent_scores(
             model_id, combined_latent_df, pathway_max, "reactome_pathway", "nes_score",
-            library, make_plot=False, metadata_cols=metadata_cols, extra_cols=EXTRA_ASSIGNMENT_COLS,
+            library, make_plot=False, metadata_cols=metadata_cols, extra_cols=EXTRA_PATHWAY_COLS,
         )
         df["gene_set_library"] = library
         pathway_results.append(df)
