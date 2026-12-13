@@ -76,6 +76,7 @@ This repository is a numbered pipeline, meant to be run in order.
 | [7.shiny-app](7.shiny-app/) | Prepare visualization data | Build interactive PCA projections of single-gene and latent process dependencies for the project's Shiny app |
 | [8.apply-biobombe-new-data](8.apply-biobombe-new-data/) | Apply BioBombe to new data | Harmonize and scale an external CRISPR dependency dataset to the training distribution, score every saved model, and retain the baseline GSEA factor annotation |
 | [9.network-projection](9.network-projection/) | Network-projection interpretation | Introduce our improved, size-unbiased degree-preserving network projection onto Reactome and CORUM, and apply it to interpret new datasets scored in Module 8 |
+| [10.mpnst-summary-figures](10.mpnst-summary-figures/) | NF1 / MPNST summary figures | Generate workflow and empirical summary figures for the *NF1* / *SUZ12* MPNST CRISPR dependency screen |
 
 ## Environment setup
 
